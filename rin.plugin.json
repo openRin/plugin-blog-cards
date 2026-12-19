@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 2,
+  "id": "blog-cards",
+  "kind": "plugin",
+  "name": "Edge Blog Cards & Badges",
+  "version": "1.0.0",
+  "author": "openRin",
+  "description": "Zero-table edge SVG profile cards, latest post lists, post previews, and Shields-style badges (/cards/*) for GitHub READMEs and embeds",
+  "i18n": {
+    "en": {
+      "name": "Edge Blog Cards & Badges",
+      "description": "Zero-table edge SVG profile cards, latest post lists, post previews, and Shields-style badges (/cards/*) for GitHub READMEs and embeds"
+    },
+    "zh-CN": {
+      "name": "边缘动态博客名片",
+      "description": "零额外建表的边缘 SVG 站点名片、最新文章卡片、单篇预览卡与扁平徽章（/cards/*），适合嵌入 GitHub README 与外站"
+    },
+    "zh-TW": {
+      "name": "邊緣動態部落格名片",
+      "description": "零額外建表的邊緣 SVG 站點名片、最新文章卡片、單篇預覽卡與扁平徽章（/cards/*），適合嵌入 GitHub README 與外站"
+    },
+    "ja": {
+      "name": "エッジ動的ブログカード",
+      "description": "テーブル不要のエッジ SVG プロフィールカード、最新記事一覧、記事プレビュー、バッジ（/cards/*）を生成し GitHub README などに埋め込み可能"
+    }
+  },
+  "defaultEnabled": true,
+  "server": "./src/server.ts",
+  "ssr": "./src/ssr.tsx",
+  "admin": "./src/admin.ts",
+  "workerRoutes": ["/cards/"],
+  "serverCapabilities": {
+    "routes": ["/v1/blog-cards"],
+    "publicReadRoutes": ["/v1/blog-cards"],
+    "services": ["mcp"]
+  }
+}
