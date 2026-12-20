@@ -7,6 +7,10 @@ Zero-table edge SVG plugin for OpenRin that renders live blog profile cards, lat
 - **Zero-table & resilient**: Requires no D1 migrations; optional plugin tables (`entry_stats`, `comments`, `friends`, `tags`) degrade gracefully to `0` or empty lists when absent.
 - **Safe & cacheable**: Every dynamic field is XML-escaped with control-character stripping, password-protected posts never leak summaries, and responses ship with edge cache headers.
 
+## Preview
+
+![Edge Blog Cards studio with live SVG preview, color themes, and one-click embed code copy](/screenshots/plugin-blog-cards-studio.webp)
+
 ## Installation & Quick Usage
 
 ### Install

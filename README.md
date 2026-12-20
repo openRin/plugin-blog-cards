@@ -11,6 +11,10 @@ Official zero-table OpenRin edge plugin that renders crisp SVG blog profile card
 - **Interactive Admin Studio**: Live SVG preview, theme/type controls, recent post quick-picker, and one-click copy Markdown, HTML, and direct URL snippets.
 - **4-Locale i18n & MCP**: Full `en`, `zh-CN`, `zh-TW`, and `ja` localization plus the `get_blog_card_snippets` MCP tool.
 
+## Preview
+
+<a href="https://docs.openrin.org/screenshots/plugin-blog-cards-studio.webp"><img src="https://docs.openrin.org/screenshots/plugin-blog-cards-studio-1440w.webp" alt="Edge Blog Cards studio with live SVG preview, color themes, and one-click embed code copy" /></a>
+
 ## Installation
 
 Add to `RIN_PLUGINS` or install from the OpenRin Admin plugin marketplace:
