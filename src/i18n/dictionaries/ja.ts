@@ -1,6 +1,8 @@
 export const blogCardsAdmin = {
   blogCards: {
     nav: "ブログカード",
+    configTitle: "カード設定",
+    advancedOptions: "詳細設定",
     studioSubtitle: "エッジ動的 SVG カードをライブプレビューし、GitHub README 向け埋め込みコードをコピーできます。",
     cardTypeLabel: "カード種別",
     cardTypeProfile: "プロフィール",
@@ -40,7 +42,9 @@ export const blogCardsAdmin = {
     markdownLabel: "Markdown",
     htmlLabel: "HTML",
     urlLabel: "直リンク URL",
+    tabUrl: "URL",
     copy: "コピー",
+    copiedShort: "コピー済",
     copied: "クリップボードにコピーしました",
     copiedMarkdown: "Markdown コードをコピーしました",
     copiedHtml: "HTML コードをコピーしました",

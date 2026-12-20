@@ -1,6 +1,8 @@
 export const blogCardsAdmin = {
   blogCards: {
     nav: "部落格名片",
+    configTitle: "卡片設定",
+    advancedOptions: "進階選項",
     studioSubtitle: "即時預覽邊緣動態 SVG 名片，一鍵複製適合 GitHub README 的嵌入程式碼。",
     cardTypeLabel: "卡片類型",
     cardTypeProfile: "站點名片",
@@ -40,7 +42,9 @@ export const blogCardsAdmin = {
     markdownLabel: "Markdown",
     htmlLabel: "HTML",
     urlLabel: "直連網址",
+    tabUrl: "直連",
     copy: "複製",
+    copiedShort: "已複製",
     copied: "已複製到剪貼簿",
     copiedMarkdown: "已複製 Markdown 程式碼",
     copiedHtml: "已複製 HTML 程式碼",

@@ -1,6 +1,8 @@
 export const blogCardsAdmin = {
   blogCards: {
     nav: "Blog Cards",
+    configTitle: "Configuration",
+    advancedOptions: "Advanced",
     studioSubtitle: "Preview live edge SVG cards and copy ready-to-paste embeds for GitHub READMEs.",
     cardTypeLabel: "Card type",
     cardTypeProfile: "Profile",
@@ -40,7 +42,9 @@ export const blogCardsAdmin = {
     markdownLabel: "Markdown",
     htmlLabel: "HTML",
     urlLabel: "Direct URL",
+    tabUrl: "URL",
     copy: "Copy",
+    copiedShort: "Copied",
     copied: "Copied to clipboard",
     copiedMarkdown: "Markdown snippet copied",
     copiedHtml: "HTML snippet copied",

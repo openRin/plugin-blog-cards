@@ -387,6 +387,8 @@ describe("SVG renderers", () => {
       expect(profile).not.toContain("<script>");
       expect(profile).not.toContain("<img ");
       expect(profile).not.toContain("border-left");
+      expect(profile).not.toContain("<circle");
+      expect(profile.match(/<rect\b/g)?.length).toBe(1);
       expect(profile).toContain("&lt;script&gt;bad()&lt;/script&gt;");
 
       const badge = renderBadgeSvg("views", 12345, theme, "zh-CN");
@@ -394,7 +396,25 @@ describe("SVG renderers", () => {
       expect(badge).toContain("12k");
 
       const latest = renderLatestCardSvg("Site", [], theme, "ja");
+      expect(latest).not.toContain("<circle");
       expect(latest).toContain("公開済みの記事はまだありません");
+
+      const latestWithRows = renderLatestCardSvg(
+        "Site",
+        [
+          {
+            slug: "first",
+            title: "First Post",
+            publishedAt: "2026-06-18T00:00:00Z",
+            readingMinutes: 2,
+            isProtected: false,
+          },
+        ],
+        theme,
+        "en",
+      );
+      expect(latestWithRows).not.toContain("<circle");
+      expect(latestWithRows).toContain(">01</text>");
 
       const post = renderPostCardSvg(
         "Site",
@@ -411,6 +431,7 @@ describe("SVG renderers", () => {
         theme,
         "en",
       );
+      expect(post).not.toContain("<circle");
       expect(post).toContain("Password-protected post");
       expect(post).not.toContain("Secret summary");
       expect(post).toContain("#&lt;Tag&gt;");

@@ -1,6 +1,6 @@
 import { apiRequest, useAdminI18n } from "@openrin/admin-runtime";
 import { copyToClipboard, toast } from "@openrin/ui";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   type BadgeMetric,
   type BlogCardMetaResponse,
@@ -13,6 +13,7 @@ import {
 
 export type StudioLocaleOption = "auto" | CardLocale;
 export type StudioPathMode = "cards" | "api";
+export type StudioSnippetKind = "markdown" | "html" | "url";
 
 function getBrowserOrigin(): string {
   if (typeof window !== "undefined" && window.location?.origin) {
@@ -36,6 +37,8 @@ export function useBlogCardsStudio() {
   const previewError = ref<boolean>(false);
   const previewLoading = ref<boolean>(true);
   const meta = ref<BlogCardMetaResponse | null>(null);
+  const copiedKind = ref<StudioSnippetKind | null>(null);
+  let copyTimer: ReturnType<typeof setTimeout> | null = null;
 
   const resolvedLang = computed<CardLocale | undefined>(() =>
     cardLocale.value === "auto" ? undefined : cardLocale.value,
@@ -95,7 +98,21 @@ export function useBlogCardsStudio() {
     previewLoading.value = true;
   });
 
+  watch(snippets, () => {
+    if (copiedKind.value !== null) {
+      clearCopyTimer();
+      copiedKind.value = null;
+    }
+  });
+
   const isDarkStage = computed(() => theme.value === "light" || theme.value === "rose");
+
+  function clearCopyTimer(): void {
+    if (copyTimer !== null) {
+      clearTimeout(copyTimer);
+      copyTimer = null;
+    }
+  }
 
   async function loadMeta(): Promise<void> {
     try {
@@ -125,7 +142,7 @@ export function useBlogCardsStudio() {
     previewError.value = true;
   }
 
-  async function copySnippet(kind: "markdown" | "html" | "url"): Promise<void> {
+  async function copySnippet(kind: StudioSnippetKind): Promise<void> {
     const text =
       kind === "markdown"
         ? snippets.value.markdown
@@ -140,12 +157,22 @@ export function useBlogCardsStudio() {
           : "blogCards.copiedUrl";
     const ok = await copyToClipboard(text);
     if (ok) {
+      copiedKind.value = kind;
+      clearCopyTimer();
+      copyTimer = setTimeout(() => {
+        copiedKind.value = null;
+        copyTimer = null;
+      }, 1600);
       toast.success(t(messageKey));
     }
   }
 
   onMounted(() => {
     void loadMeta();
+  });
+
+  onBeforeUnmount(() => {
+    clearCopyTimer();
   });
 
   return {
@@ -163,6 +190,7 @@ export function useBlogCardsStudio() {
     isDarkStage,
     meta,
     snippets,
+    copiedKind,
     refreshPreview,
     onPreviewLoad,
     onPreviewError,
