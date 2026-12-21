@@ -3,7 +3,8 @@ export const blogCardsAdmin = {
     nav: "ブログカード",
     configTitle: "カード設定",
     advancedOptions: "詳細設定",
-    studioSubtitle: "エッジ動的 SVG カードをライブプレビューし、GitHub README 向け埋め込みコードをコピーできます。",
+    studioSubtitle:
+      "エッジ動的 SVG カードをライブプレビューし、GitHub README 向け埋め込みコードをコピーできます。",
     cardTypeLabel: "カード種別",
     cardTypeProfile: "プロフィール",
     cardTypeLatest: "最新記事",

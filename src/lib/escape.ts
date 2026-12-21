@@ -1,3 +1,4 @@
+// biome-ignore lint/suspicious/noControlCharactersInRegex: strip XML-invalid control characters
 const XML_CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
 /**
@@ -48,7 +49,15 @@ export function measureTextUnits(text: string): number {
       units += 1.85;
     } else if (cp >= 0x41 && cp <= 0x5a) {
       units += 1.15;
-    } else if (ch === "i" || ch === "l" || ch === "I" || ch === "." || ch === "," || ch === ":" || ch === " ") {
+    } else if (
+      ch === "i" ||
+      ch === "l" ||
+      ch === "I" ||
+      ch === "." ||
+      ch === "," ||
+      ch === ":" ||
+      ch === " "
+    ) {
       units += 0.55;
     } else if (ch === "m" || ch === "w" || ch === "M" || ch === "W") {
       units += 1.35;

@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { useAdminI18n } from "@openrin/admin-runtime";
-import {
-  RinButton,
-  RinColumn,
-  RinRow,
-  RinSegmented,
-  type RinSegmentedOption,
-} from "@openrin/ui";
+import { RinButton, RinColumn, RinRow, RinSegmented, type RinSegmentedOption } from "@openrin/ui";
 import { Check, Copy, ExternalLink, RefreshCw } from "lucide-vue-next";
 import { computed, ref } from "vue";
 import type { CardSnippetBundle } from "../lib/types.ts";

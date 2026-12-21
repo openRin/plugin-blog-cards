@@ -3,7 +3,8 @@ export const blogCardsAdmin = {
     nav: "Blog Cards",
     configTitle: "Configuration",
     advancedOptions: "Advanced",
-    studioSubtitle: "Preview live edge SVG cards and copy ready-to-paste embeds for GitHub READMEs.",
+    studioSubtitle:
+      "Preview live edge SVG cards and copy ready-to-paste embeds for GitHub READMEs.",
     cardTypeLabel: "Card type",
     cardTypeProfile: "Profile",
     cardTypeLatest: "Latest",

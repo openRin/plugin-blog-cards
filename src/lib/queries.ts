@@ -218,7 +218,9 @@ export async function loadPostCardData(
   ]);
   const summary = isProtected
     ? ""
-    : cleanSingleLine(row.summary) || cleanSingleLine(row.ai_summary) || cleanSingleLine(row.plain_text);
+    : cleanSingleLine(row.summary) ||
+      cleanSingleLine(row.ai_summary) ||
+      cleanSingleLine(row.plain_text);
 
   return {
     slug: row.slug,
