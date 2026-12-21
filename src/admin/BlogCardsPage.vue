@@ -159,7 +159,9 @@ const recentPostOptions = computed<RinSelectOption[]>(() =>
                 id="blog-cards-slug"
                 v-model="postSlug"
                 size="sm"
+                spellcheck="false"
                 :placeholder="t('blogCards.slugPlaceholder')"
+                :aria-label="t('blogCards.slugPlaceholder')"
               />
             </div>
           </template>
