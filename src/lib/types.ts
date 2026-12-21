@@ -96,7 +96,10 @@ export function normalizeTheme(raw: string | null | undefined): CardThemeName {
   return "light";
 }
 
-export function normalizeLocale(raw: string | null | undefined, fallback: CardLocale = "en"): CardLocale {
+export function normalizeLocale(
+  raw: string | null | undefined,
+  fallback: CardLocale = "en",
+): CardLocale {
   if (!raw) return fallback;
   const value = raw.trim().toLowerCase();
   if (value === "zh" || value === "zh-cn" || value === "zh_cn") return "zh-CN";

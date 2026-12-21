@@ -13,16 +13,28 @@ import { computed } from "vue";
 import type { BadgeMetric, CardKind } from "../lib/types.ts";
 import StudioPreviewPane from "./StudioPreviewPane.vue";
 import ThemeSwatchPicker, { type ThemeSwatchOption } from "./ThemeSwatchPicker.vue";
-import {
-  type StudioLocaleOption,
-  type StudioPathMode,
-  useBlogCardsStudio,
-} from "./use-studio.ts";
+import { type StudioLocaleOption, type StudioPathMode, useBlogCardsStudio } from "./use-studio.ts";
 
 const {
-  t, cardKind, theme, cardLocale, latestLimit, postSlug, badgeMetric, pathMode,
-  previewSrc, previewError, previewLoading, isDarkStage, meta, snippets,
-  copiedKind, refreshPreview, onPreviewLoad, onPreviewError, copySnippet,
+  t,
+  cardKind,
+  theme,
+  cardLocale,
+  latestLimit,
+  postSlug,
+  badgeMetric,
+  pathMode,
+  previewSrc,
+  previewError,
+  previewLoading,
+  isDarkStage,
+  meta,
+  snippets,
+  copiedKind,
+  refreshPreview,
+  onPreviewLoad,
+  onPreviewError,
+  copySnippet,
 } = useBlogCardsStudio();
 
 const kindOptions = computed<RinSegmentedOption[]>(() => [

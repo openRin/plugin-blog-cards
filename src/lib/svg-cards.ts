@@ -41,9 +41,7 @@ export function renderProfileCardSvg(
   const siteTitle = truncateText(data.siteName || "Rin", 32);
   const host = truncateText(data.host || "", 26);
   const desc = truncateText(data.description || "", 62);
-  const latestTitle = data.latestPost
-    ? truncateText(data.latestPost.title, 38)
-    : l.noPosts;
+  const latestTitle = data.latestPost ? truncateText(data.latestPost.title, 38) : l.noPosts;
   const postsVal = formatCompactNumber(data.stats.posts);
   const viewsVal = formatCompactNumber(data.stats.views);
 

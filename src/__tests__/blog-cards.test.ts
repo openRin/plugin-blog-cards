@@ -500,7 +500,9 @@ describe("SSR /cards/* routes & public /v1/blog-cards/* API", () => {
     expect(xssPost?.rawResponse?.status).toBe(200);
     expect(xssPost?.rawResponse?.body).not.toContain("<script>");
     expect(xssPost?.rawResponse?.body).not.toContain("<img ");
-    expect(xssPost?.rawResponse?.body).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
+    expect(xssPost?.rawResponse?.body).toContain(
+      "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;",
+    );
 
     const missingPost = await ssr.resolve("/cards/post/does-not-exist.svg");
     expect(missingPost?.rawResponse?.status).toBe(404);
@@ -618,7 +620,9 @@ describe("MCP tool", () => {
     };
 
     expect(data.siteName).toBe("Rin & <Notes>");
-    expect(data.profile.url).toBe("https://blog.example.com/cards/profile.svg?theme=dark&lang=zh-CN");
+    expect(data.profile.url).toBe(
+      "https://blog.example.com/cards/profile.svg?theme=dark&lang=zh-CN",
+    );
     expect(data.latest.url).toBe(
       "https://blog.example.com/cards/latest.svg?theme=dark&lang=zh-CN&limit=4",
     );

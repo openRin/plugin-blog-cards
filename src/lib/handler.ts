@@ -55,10 +55,7 @@ export function toSvgResponse(payload: SvgPayload): Response {
   });
 }
 
-export async function resolveProfileCardSvg(
-  db: RinD1Database,
-  url: URL,
-): Promise<SvgPayload> {
+export async function resolveProfileCardSvg(db: RinD1Database, url: URL): Promise<SvgPayload> {
   const theme = normalizeTheme(url.searchParams.get("theme"));
   const site = await loadSiteCardInfo(db);
   const locale = normalizeLocale(url.searchParams.get("lang"), site.defaultLocale);
@@ -66,10 +63,7 @@ export async function resolveProfileCardSvg(
   return makeSvgPayload(renderProfileCardSvg(data, theme, locale), 200);
 }
 
-export async function resolveLatestCardSvg(
-  db: RinD1Database,
-  url: URL,
-): Promise<SvgPayload> {
+export async function resolveLatestCardSvg(db: RinD1Database, url: URL): Promise<SvgPayload> {
   const theme = normalizeTheme(url.searchParams.get("theme"));
   const limit = normalizeLatestLimit(url.searchParams.get("limit"));
   const site = await loadSiteCardInfo(db);

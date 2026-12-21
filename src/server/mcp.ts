@@ -72,9 +72,7 @@ export function registerBlogCardsMcpTools(mcp: McpService): Disposer[] {
         const theme = normalizeTheme(asOptionalString(args.theme));
         const langArg = asOptionalString(args.lang);
         const lang = langArg ? normalizeLocale(langArg, site.defaultLocale) : undefined;
-        const limit = normalizeLatestLimit(
-          typeof args.limit === "number" ? args.limit : undefined,
-        );
+        const limit = normalizeLatestLimit(typeof args.limit === "number" ? args.limit : undefined);
         const slug = asOptionalString(args.slug);
         const metric = parseBadgeMetric(asOptionalString(args.metric)) ?? undefined;
         const useApiFallback = args.useApiFallback === true;
