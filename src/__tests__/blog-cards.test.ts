@@ -556,6 +556,47 @@ describe("SSR /cards/* routes & public /v1/blog-cards/* API", () => {
     expect(meta.recentPosts.length).toBe(4);
   });
 
+  it("fails closed when querying password-protected posts hits a DB error (no password-less fallback)", async () => {
+    const sqlite = new Database(":memory:");
+    seedSampleData(sqlite, true);
+    const base = createD1Adapter(sqlite);
+    const origWarn = console.warn;
+    console.warn = () => {};
+    try {
+      const flakyDb: RinD1Database = {
+        prepare: (sql: string) => {
+          const stmt = base.prepare(sql);
+          if (sql.includes("e.password_hash")) {
+            const failStmt = {
+              bind: () => failStmt,
+              first: async () => {
+                throw new Error("D1_ERROR: transient failure");
+              },
+              all: async () => {
+                throw new Error("D1_ERROR: transient failure");
+              },
+              run: () => stmt.run(),
+            };
+            return failStmt;
+          }
+          return stmt;
+        },
+        batch: (stmts) => base.batch(stmts),
+      };
+
+      const app = createPublicApp(flakyDb);
+      const postRes = await app.request("/post/secret-note.svg");
+      expect(postRes.status).toBe(404);
+      expect(await postRes.text()).not.toContain("TOP SECRET");
+
+      const latestRes = await app.request("/latest.svg?limit=2");
+      expect(latestRes.status).toBe(200);
+      expect(await latestRes.text()).not.toContain("TOP SECRET");
+    } finally {
+      console.warn = origWarn;
+    }
+  });
+
   it("degrades gracefully to 0 when optional plugin tables are absent (zero-table resilience)", async () => {
     const sqlite = new Database(":memory:");
     seedSampleData(sqlite, false); // No entry_stats, comments, friends, tags, entry_tags

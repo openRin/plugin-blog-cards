@@ -90,21 +90,6 @@ async function queryPostTags(db: RinD1Database, entryId: number): Promise<string
   }
 }
 
-async function runWithPasswordFallback<T>(
-  run: (includePasswordHash: boolean) => Promise<T>,
-  fallback: T,
-): Promise<T> {
-  try {
-    return await run(true);
-  } catch {
-    try {
-      return await run(false);
-    } catch {
-      return fallback;
-    }
-  }
-}
-
 export async function loadSiteCardInfo(db: RinD1Database): Promise<SiteCardInfo> {
   try {
     const res = await db
@@ -159,9 +144,9 @@ export async function loadLatestPosts(
   const limit = Math.max(1, Math.min(10, Math.floor(rawLimit)));
   const nowIso = new Date().toISOString();
 
-  const rows = await runWithPasswordFallback(async (withPw) => {
-    const pwCol = withPw ? "e.password_hash," : "NULL AS password_hash,";
-    const sql = `SELECT e.id, e.slug, e.published_at, e.created_at, ${pwCol}
+  let rows: EntryListRow[];
+  try {
+    const sql = `SELECT e.id, e.slug, e.published_at, e.created_at, e.password_hash,
         ${localizedCol("title", "e.slug")},
         ${localizedCol("plain_text", "''")}
       FROM entries e
@@ -170,8 +155,11 @@ export async function loadLatestPosts(
       ORDER BY COALESCE(e.published_at, e.created_at) DESC, e.id DESC
       LIMIT ?`;
     const res = await db.prepare(sql).bind(locale, locale, nowIso, limit).all<EntryListRow>();
-    return res.results ?? [];
-  }, []);
+    rows = res.results ?? [];
+  } catch (err) {
+    console.warn("[blog-cards] Failed loading latest posts:", err);
+    return [];
+  }
 
   return rows.map((row) => {
     const isProtected = Boolean(row.password_hash && row.password_hash.length > 0);
@@ -192,9 +180,9 @@ export async function loadPostCardData(
 ): Promise<PostCardData | null> {
   const nowIso = new Date().toISOString();
 
-  const row = await runWithPasswordFallback(async (withPw) => {
-    const pwCol = withPw ? "e.password_hash," : "NULL AS password_hash,";
-    const sql = `SELECT e.id, e.slug, e.published_at, e.created_at, ${pwCol}
+  let row: EntryDetailRow | null;
+  try {
+    const sql = `SELECT e.id, e.slug, e.published_at, e.created_at, e.password_hash,
         ${localizedCol("title", "e.slug")},
         ${localizedCol("summary", "''")},
         ${localizedCol("ai_summary", "''")},
@@ -203,11 +191,14 @@ export async function loadPostCardData(
       WHERE e.slug = ? AND e.type = 'post' AND e.status = 'published'
         AND (e.published_at IS NULL OR e.published_at <= ?)
       LIMIT 1`;
-    return db
+    row = await db
       .prepare(sql)
       .bind(locale, locale, locale, locale, slug, nowIso)
       .first<EntryDetailRow>();
-  }, null);
+  } catch (err) {
+    console.warn("[blog-cards] Failed loading post card data:", err);
+    return null;
+  }
 
   if (!row) return null;
 
