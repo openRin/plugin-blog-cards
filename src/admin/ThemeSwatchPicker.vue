@@ -105,4 +105,10 @@ const emit = defineEmits<{
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .cards-theme-btn {
+    transition: none;
+  }
+}
 </style>
