@@ -293,6 +293,7 @@ const recentPostOptions = computed<RinSelectOption[]>(() =>
   display: flex;
   align-items: center;
   justify-content: space-between;
+  border-radius: var(--rin-radius-sm);
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--rin-text-muted);
@@ -305,6 +306,10 @@ const recentPostOptions = computed<RinSelectOption[]>(() =>
   }
   &:hover {
     color: var(--rin-text);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--rin-accent);
+    outline-offset: 2px;
   }
 }
 .cards-advanced-chevron {
@@ -323,6 +328,12 @@ const recentPostOptions = computed<RinSelectOption[]>(() =>
   .cards-controls-pane {
     border-right: none;
     border-bottom: 1px solid var(--rin-border);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cards-advanced-summary,
+  .cards-advanced-chevron {
+    transition: none;
   }
 }
 </style>

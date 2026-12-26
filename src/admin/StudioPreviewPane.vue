@@ -196,6 +196,11 @@ const isActiveCopied = computed<boolean>(() => props.copiedKind === snippetTab.v
     color: var(--rin-text);
     background: var(--rin-surface-muted);
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--rin-accent);
+    outline-offset: 2px;
+  }
 }
 
 .cards-embed-section {
@@ -218,5 +223,13 @@ const isActiveCopied = computed<boolean>(() => props.copiedKind === snippetTab.v
   white-space: pre-wrap;
   word-break: break-all;
   user-select: all;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cards-preview-stage,
+  .cards-preview-image,
+  .cards-open-link {
+    transition: none;
+  }
 }
 </style>

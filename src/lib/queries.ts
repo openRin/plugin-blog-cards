@@ -49,12 +49,24 @@ function safeParseJson<T>(raw: string | undefined, fallback: T): T {
   }
 }
 
+function isMissingTableError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return /no such table/i.test(message);
+}
+
+function warnIfUnexpectedDbError(context: string, err: unknown): void {
+  if (!isMissingTableError(err)) {
+    console.warn(`[blog-cards] Failed ${context}:`, err);
+  }
+}
+
 async function queryScalarCount(db: RinD1Database, sql: string): Promise<number> {
   try {
     const row = await db.prepare(sql).first<{ total: number | null }>();
     const num = Number(row?.total ?? 0);
     return Number.isFinite(num) && num > 0 ? Math.floor(num) : 0;
-  } catch {
+  } catch (err) {
+    warnIfUnexpectedDbError(`querying scalar count (${sql})`, err);
     return 0;
   }
 }
@@ -67,7 +79,8 @@ async function querySingleEntryViews(db: RinD1Database, entryId: number): Promis
       .first<{ pv: number | null }>();
     const num = Number(row?.pv ?? 0);
     return Number.isFinite(num) && num > 0 ? Math.floor(num) : 0;
-  } catch {
+  } catch (err) {
+    warnIfUnexpectedDbError(`querying entry views for entry ${entryId}`, err);
     return 0;
   }
 }
@@ -85,7 +98,8 @@ async function queryPostTags(db: RinD1Database, entryId: number): Promise<string
     return (res.results ?? [])
       .map((row) => cleanSingleLine(row.name))
       .filter((name) => name.length > 0);
-  } catch {
+  } catch (err) {
+    warnIfUnexpectedDbError(`querying post tags for entry ${entryId}`, err);
     return [];
   }
 }
@@ -105,7 +119,8 @@ export async function loadSiteCardInfo(db: RinD1Database): Promise<SiteCardInfo>
       ) || "A fast, modular edge blog";
     const i18nConfig = safeParseJson<{ defaultLocale?: string }>(map.get("i18n.config"), {});
     return { name, description, defaultLocale: normalizeLocale(i18nConfig?.defaultLocale, "en") };
-  } catch {
+  } catch (err) {
+    warnIfUnexpectedDbError("loading site card info", err);
     return { name: "Rin", description: "A fast, modular edge blog", defaultLocale: "en" };
   }
 }
@@ -125,7 +140,8 @@ export async function loadBlogCardStats(db: RinD1Database): Promise<BlogCardStat
           .first<{ total: number | null }>();
         const num = Number(row?.total ?? 0);
         return Number.isFinite(num) && num > 0 ? Math.floor(num) : 0;
-      } catch {
+      } catch (err) {
+        warnIfUnexpectedDbError("querying published post count", err);
         return 0;
       }
     })(),

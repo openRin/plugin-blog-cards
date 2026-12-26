@@ -24,6 +24,7 @@ import {
   truncateText,
   wrapTextLines,
 } from "../lib/escape.ts";
+import { loadBlogCardStats, loadPostCardData, loadSiteCardInfo } from "../lib/queries.ts";
 import {
   renderBadgeSvg,
   renderLatestCardSvg,
@@ -300,6 +301,7 @@ describe("manifest & plugin contract", () => {
   it("declares zero-table manifestVersion 2 with /cards/ workerRoutes and publicReadRoutes", () => {
     expect(manifest.manifestVersion).toBe(2);
     expect(manifest.id).toBe("blog-cards");
+    expect((manifest as { affectsPublicSite?: boolean }).affectsPublicSite).toBe(true);
     expect((manifest as { workerRoutes?: string[] }).workerRoutes).toEqual(["/cards/"]);
     expect(manifest.serverCapabilities?.routes).toEqual(["/v1/blog-cards"]);
     expect(manifest.serverCapabilities?.publicReadRoutes).toEqual(["/v1/blog-cards"]);
@@ -597,26 +599,112 @@ describe("SSR /cards/* routes & public /v1/blog-cards/* API", () => {
     }
   });
 
-  it("degrades gracefully to 0 when optional plugin tables are absent (zero-table resilience)", async () => {
+  it("degrades gracefully to 0 without warning when optional plugin tables are absent (zero-table resilience)", async () => {
     const sqlite = new Database(":memory:");
     seedSampleData(sqlite, false); // No entry_stats, comments, friends, tags, entry_tags
     const db = createD1Adapter(sqlite);
     const app = createPublicApp(db);
 
-    const metaRes = await app.request("/meta");
-    expect(metaRes.status).toBe(200);
-    const meta = (await metaRes.json()) as {
-      stats: { posts: number; views: number; comments: number; friends: number };
+    const warnings: unknown[][] = [];
+    const origWarn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args);
     };
-    expect(meta.stats).toEqual({ posts: 4, views: 0, comments: 0, friends: 0 });
+    try {
+      const metaRes = await app.request("/meta");
+      expect(metaRes.status).toBe(200);
+      const meta = (await metaRes.json()) as {
+        stats: { posts: number; views: number; comments: number; friends: number };
+      };
+      expect(meta.stats).toEqual({ posts: 4, views: 0, comments: 0, friends: 0 });
 
-    const viewsBadge = await app.request("/badge/views.svg");
-    expect(viewsBadge.status).toBe(200);
-    expect(await viewsBadge.text()).toContain("Views: 0");
+      const viewsBadge = await app.request("/badge/views.svg");
+      expect(viewsBadge.status).toBe(200);
+      expect(await viewsBadge.text()).toContain("Views: 0");
 
-    const postRes = await app.request("/post/workers-svg.svg");
-    expect(postRes.status).toBe(200);
-    expect(await postRes.text()).toContain("Dynamic SVG Cards");
+      const postRes = await app.request("/post/workers-svg.svg");
+      expect(postRes.status).toBe(200);
+      expect(await postRes.text()).toContain("Dynamic SVG Cards");
+
+      expect(warnings).toEqual([]);
+    } finally {
+      console.warn = origWarn;
+    }
+  });
+
+  it("logs console.warn on unexpected DB errors in query helpers instead of silently swallowing", async () => {
+    const sqlite = new Database(":memory:");
+    seedSampleData(sqlite, true);
+    const base = createD1Adapter(sqlite);
+    const makeErrorDb = (matchSql: (sql: string) => boolean, message: string): RinD1Database => ({
+      prepare: (sql: string) => {
+        const stmt = base.prepare(sql);
+        if (matchSql(sql)) {
+          const failStmt = {
+            bind: () => failStmt,
+            first: async () => {
+              throw new Error(message);
+            },
+            all: async () => {
+              throw new Error(message);
+            },
+            run: () => stmt.run(),
+          };
+          return failStmt;
+        }
+        return stmt;
+      },
+      batch: (stmts) => base.batch(stmts),
+    });
+
+    const warnings: unknown[][] = [];
+    const origWarn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args);
+    };
+    try {
+      // 1. queryScalarCount (entry_stats, comments, friends) + loadBlogCardStats (entries count)
+      const statsDb = makeErrorDb(
+        (sql) => sql.includes("COUNT(*)") || sql.includes("SUM(pv)"),
+        "D1_ERROR: quota exceeded",
+      );
+      const stats = await loadBlogCardStats(statsDb);
+      expect(stats).toEqual({ posts: 0, views: 0, comments: 0, friends: 0 });
+      expect(warnings.length).toBe(4);
+      expect(warnings.every((entry) => String(entry[0]).includes("[blog-cards] Failed"))).toBe(
+        true,
+      );
+
+      // 2. loadSiteCardInfo
+      warnings.length = 0;
+      const siteDb = makeErrorDb((sql) => sql.includes("site_settings"), "D1_ERROR: timeout");
+      const site = await loadSiteCardInfo(siteDb);
+      expect(site).toEqual({
+        name: "Rin",
+        description: "A fast, modular edge blog",
+        defaultLocale: "en",
+      });
+      expect(warnings.length).toBe(1);
+      expect(String(warnings[0]?.[0])).toContain("loading site card info");
+
+      // 3. querySingleEntryViews + queryPostTags
+      warnings.length = 0;
+      const postDb = makeErrorDb(
+        (sql) => sql.includes("FROM entry_stats") || sql.includes("FROM entry_tags"),
+        "D1_ERROR: connection reset",
+      );
+      const post = await loadPostCardData(postDb, "workers-svg", "en");
+      expect(post).not.toBeNull();
+      expect(post?.views).toBe(0);
+      expect(post?.tags).toEqual([]);
+      expect(warnings.length).toBe(2);
+      expect(warnings.some((entry) => String(entry[0]).includes("querying entry views"))).toBe(
+        true,
+      );
+      expect(warnings.some((entry) => String(entry[0]).includes("querying post tags"))).toBe(true);
+    } finally {
+      console.warn = origWarn;
+    }
   });
 
   it("survives an empty database with zero tables", async () => {
