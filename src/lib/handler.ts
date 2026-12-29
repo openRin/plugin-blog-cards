@@ -19,6 +19,7 @@ import {
   normalizeLocale,
   normalizeTheme,
   parseBadgeMetric,
+  type SiteCardInfo,
   SVG_CACHE_CONTROL,
   SVG_CONTENT_TYPE,
   SVG_CSP,
@@ -55,18 +56,26 @@ export function toSvgResponse(payload: SvgPayload): Response {
   });
 }
 
-export async function resolveProfileCardSvg(db: RinD1Database, url: URL): Promise<SvgPayload> {
+export async function resolveProfileCardSvg(
+  db: RinD1Database,
+  url: URL,
+  preloadedSite?: SiteCardInfo,
+): Promise<SvgPayload> {
   const theme = normalizeTheme(url.searchParams.get("theme"));
-  const site = await loadSiteCardInfo(db);
+  const site = preloadedSite ?? (await loadSiteCardInfo(db));
   const locale = normalizeLocale(url.searchParams.get("lang"), site.defaultLocale);
-  const data = await loadProfileCardData(db, locale, url.host);
+  const data = await loadProfileCardData(db, locale, url.host, site);
   return makeSvgPayload(renderProfileCardSvg(data, theme, locale), 200);
 }
 
-export async function resolveLatestCardSvg(db: RinD1Database, url: URL): Promise<SvgPayload> {
+export async function resolveLatestCardSvg(
+  db: RinD1Database,
+  url: URL,
+  preloadedSite?: SiteCardInfo,
+): Promise<SvgPayload> {
   const theme = normalizeTheme(url.searchParams.get("theme"));
   const limit = normalizeLatestLimit(url.searchParams.get("limit"));
-  const site = await loadSiteCardInfo(db);
+  const site = preloadedSite ?? (await loadSiteCardInfo(db));
   const locale = normalizeLocale(url.searchParams.get("lang"), site.defaultLocale);
   const posts = await loadLatestPosts(db, locale, limit);
   return makeSvgPayload(renderLatestCardSvg(site.name, posts, theme, locale), 200);
@@ -76,9 +85,10 @@ export async function resolvePostCardSvg(
   db: RinD1Database,
   rawSlug: string,
   url: URL,
+  preloadedSite?: SiteCardInfo,
 ): Promise<SvgPayload> {
   const theme = normalizeTheme(url.searchParams.get("theme"));
-  const site = await loadSiteCardInfo(db);
+  const site = preloadedSite ?? (await loadSiteCardInfo(db));
   const locale = normalizeLocale(url.searchParams.get("lang"), site.defaultLocale);
 
   if (!isValidPostSlug(rawSlug)) {
@@ -97,12 +107,13 @@ export async function resolveBadgeCardSvg(
   db: RinD1Database,
   rawMetric: string,
   url: URL,
+  preloadedSite?: SiteCardInfo,
 ): Promise<SvgPayload | null> {
   const metric = parseBadgeMetric(rawMetric);
   if (!metric) return null;
 
   const theme = normalizeTheme(url.searchParams.get("theme"));
-  const site = await loadSiteCardInfo(db);
+  const site = preloadedSite ?? (await loadSiteCardInfo(db));
   const locale = normalizeLocale(url.searchParams.get("lang"), site.defaultLocale);
   const stats = await loadBlogCardStats(db);
   return makeSvgPayload(renderBadgeSvg(metric, stats[metric], theme, locale), 200);
