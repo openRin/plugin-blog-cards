@@ -104,6 +104,26 @@ async function queryPostTags(db: RinD1Database, entryId: number): Promise<string
   }
 }
 
+export function extractSiteCardInfo(raw: unknown): SiteCardInfo | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const record = raw as Record<string, unknown>;
+  const name = typeof record.siteName === "string" ? cleanSingleLine(record.siteName) : "";
+  if (!name) return undefined;
+  const description =
+    (typeof record.siteDescription === "string" ? cleanSingleLine(record.siteDescription) : "") ||
+    "A fast, modular edge blog";
+  const i18n = record.i18n;
+  const rawLocale =
+    i18n && typeof i18n === "object" && "defaultLocale" in i18n
+      ? (i18n as { defaultLocale?: unknown }).defaultLocale
+      : undefined;
+  return {
+    name,
+    description,
+    defaultLocale: normalizeLocale(typeof rawLocale === "string" ? rawLocale : undefined, "en"),
+  };
+}
+
 export async function loadSiteCardInfo(db: RinD1Database): Promise<SiteCardInfo> {
   try {
     const res = await db
@@ -173,8 +193,10 @@ export async function loadLatestPosts(
     const res = await db.prepare(sql).bind(locale, locale, nowIso, limit).all<EntryListRow>();
     rows = res.results ?? [];
   } catch (err) {
-    console.warn("[blog-cards] Failed loading latest posts:", err);
-    return [];
+    if (isMissingTableError(err)) {
+      return [];
+    }
+    throw err;
   }
 
   return rows.map((row) => {
@@ -212,8 +234,10 @@ export async function loadPostCardData(
       .bind(locale, locale, locale, locale, slug, nowIso)
       .first<EntryDetailRow>();
   } catch (err) {
-    console.warn("[blog-cards] Failed loading post card data:", err);
-    return null;
+    if (isMissingTableError(err)) {
+      return null;
+    }
+    throw err;
   }
 
   if (!row) return null;
@@ -245,9 +269,10 @@ export async function loadProfileCardData(
   db: RinD1Database,
   locale: CardLocale,
   host: string,
+  preloadedSite?: SiteCardInfo,
 ): Promise<ProfileCardData> {
   const [site, stats, latestList] = await Promise.all([
-    loadSiteCardInfo(db),
+    preloadedSite ? Promise.resolve(preloadedSite) : loadSiteCardInfo(db),
     loadBlogCardStats(db),
     loadLatestPosts(db, locale, 1),
   ]);

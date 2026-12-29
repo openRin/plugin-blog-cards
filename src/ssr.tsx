@@ -6,6 +6,7 @@ import {
   resolvePostCardSvg,
   resolveProfileCardSvg,
 } from "./lib/handler.ts";
+import { extractSiteCardInfo } from "./lib/queries.ts";
 import { parseBadgeMetric, SVG_CONTENT_TYPE } from "./lib/types.ts";
 
 export type MatchedCardRoute =
@@ -62,22 +63,23 @@ export const blogCardsSsrPlugin = defineSsrPlugin({
         id: "blog-cards-svg",
         priority: 10,
         match: matchBlogCardPath,
-        async load({ db, url }, params) {
+        async load({ db, url, preloadedSite }, params) {
           const kind = params.kind ?? "";
+          const preloaded = extractSiteCardInfo(preloadedSite);
           let payload = null;
 
           switch (kind) {
             case "profile":
-              payload = await resolveProfileCardSvg(db, url);
+              payload = await resolveProfileCardSvg(db, url, preloaded);
               break;
             case "latest":
-              payload = await resolveLatestCardSvg(db, url);
+              payload = await resolveLatestCardSvg(db, url, preloaded);
               break;
             case "post":
-              payload = await resolvePostCardSvg(db, params.slug ?? "", url);
+              payload = await resolvePostCardSvg(db, params.slug ?? "", url, preloaded);
               break;
             case "badge":
-              payload = await resolveBadgeCardSvg(db, params.metric ?? "", url);
+              payload = await resolveBadgeCardSvg(db, params.metric ?? "", url, preloaded);
               break;
           }
 

@@ -79,7 +79,8 @@ const emit = defineEmits<{
   }
 
   &:focus-visible {
-    outline: none;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--rin-accent) 35%, transparent);
   }
 }

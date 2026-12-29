@@ -24,7 +24,12 @@ import {
   truncateText,
   wrapTextLines,
 } from "../lib/escape.ts";
-import { loadBlogCardStats, loadPostCardData, loadSiteCardInfo } from "../lib/queries.ts";
+import {
+  loadBlogCardStats,
+  loadLatestPosts,
+  loadPostCardData,
+  loadSiteCardInfo,
+} from "../lib/queries.ts";
 import {
   renderBadgeSvg,
   renderLatestCardSvg,
@@ -229,6 +234,7 @@ function createSsrHarness(db: RinD1Database) {
     addLiveFragment: () => () => {},
     registerEnhancerTrigger: () => () => {},
     extendPageBatch: () => () => {},
+    addProseEmbed: () => () => {},
   };
 
   blogCardsSsrPlugin.apply(
@@ -242,7 +248,7 @@ function createSsrHarness(db: RinD1Database) {
   );
 
   return {
-    async resolve(pathWithQuery: string) {
+    async resolve(pathWithQuery: string, preloadedSite: Record<string, unknown> | undefined = {}) {
       const url = new URL(`https://blog.example.com${pathWithQuery}`);
       for (const page of pages) {
         const params = page.match(url.pathname);
@@ -252,7 +258,7 @@ function createSsrHarness(db: RinD1Database) {
           url,
           db,
           site: {},
-          preloadedSite: {},
+          preloadedSite,
         };
         return page.load(ctx, params);
       }
@@ -558,45 +564,92 @@ describe("SSR /cards/* routes & public /v1/blog-cards/* API", () => {
     expect(meta.recentPosts.length).toBe(4);
   });
 
-  it("fails closed when querying password-protected posts hits a DB error (no password-less fallback)", async () => {
+  it("fails closed and propagates non-schema DB errors in loadLatestPosts and loadPostCardData", async () => {
     const sqlite = new Database(":memory:");
     seedSampleData(sqlite, true);
     const base = createD1Adapter(sqlite);
-    const origWarn = console.warn;
-    console.warn = () => {};
-    try {
-      const flakyDb: RinD1Database = {
-        prepare: (sql: string) => {
-          const stmt = base.prepare(sql);
-          if (sql.includes("e.password_hash")) {
-            const failStmt = {
-              bind: () => failStmt,
-              first: async () => {
-                throw new Error("D1_ERROR: transient failure");
-              },
-              all: async () => {
-                throw new Error("D1_ERROR: transient failure");
-              },
-              run: () => stmt.run(),
-            };
-            return failStmt;
-          }
-          return stmt;
-        },
-        batch: (stmts) => base.batch(stmts),
-      };
+    const flakyDb: RinD1Database = {
+      prepare: (sql: string) => {
+        const stmt = base.prepare(sql);
+        if (sql.includes("e.password_hash")) {
+          const failStmt = {
+            bind: () => failStmt,
+            first: async () => {
+              throw new Error("D1_ERROR: transient failure");
+            },
+            all: async () => {
+              throw new Error("D1_ERROR: transient failure");
+            },
+            run: () => stmt.run(),
+          };
+          return failStmt;
+        }
+        return stmt;
+      },
+      batch: (stmts) => base.batch(stmts),
+    };
 
-      const app = createPublicApp(flakyDb);
-      const postRes = await app.request("/post/secret-note.svg");
-      expect(postRes.status).toBe(404);
-      expect(await postRes.text()).not.toContain("TOP SECRET");
+    await expect(loadPostCardData(flakyDb, "secret-note", "en")).rejects.toThrow(
+      "D1_ERROR: transient failure",
+    );
+    await expect(loadLatestPosts(flakyDb, "en", 2)).rejects.toThrow("D1_ERROR: transient failure");
 
-      const latestRes = await app.request("/latest.svg?limit=2");
-      expect(latestRes.status).toBe(200);
-      expect(await latestRes.text()).not.toContain("TOP SECRET");
-    } finally {
-      console.warn = origWarn;
-    }
+    const app = createPublicApp(flakyDb);
+    const postRes = await app.request("/post/secret-note.svg");
+    expect(postRes.status).toBe(500);
+    expect(await postRes.text()).not.toContain("TOP SECRET");
+
+    const latestRes = await app.request("/latest.svg?limit=2");
+    expect(latestRes.status).toBe(500);
+    expect(await latestRes.text()).not.toContain("TOP SECRET");
+
+    // Missing table errors still default cleanly to [] / null
+    const emptyDb = createD1Adapter(new Database(":memory:"));
+    expect(await loadLatestPosts(emptyDb, "en", 3)).toEqual([]);
+    expect(await loadPostCardData(emptyDb, "secret-note", "en")).toBeNull();
+  });
+
+  it("queries site_settings only once per profile card request and reuses SSR preloadedSite", async () => {
+    const sqlite = new Database(":memory:");
+    seedSampleData(sqlite, true);
+    const base = createD1Adapter(sqlite);
+    let siteSettingsQueries = 0;
+    const countingDb: RinD1Database = {
+      prepare: (sql: string) => {
+        if (sql.includes("site_settings")) {
+          siteSettingsQueries += 1;
+        }
+        return base.prepare(sql);
+      },
+      batch: (stmts) => base.batch(stmts),
+    };
+
+    // Public API route: loadSiteCardInfo should be queried exactly once
+    const app = createPublicApp(countingDb);
+    const apiRes = await app.request("/profile.svg?theme=dark");
+    expect(apiRes.status).toBe(200);
+    expect(await apiRes.text()).toContain("Rin &amp; &lt;Notes&gt;");
+    expect(siteSettingsQueries).toBe(1);
+
+    // SSR without preloadedSite: queried once
+    siteSettingsQueries = 0;
+    const ssr = createSsrHarness(countingDb);
+    const ssrNoPreload = await ssr.resolve("/cards/profile.svg", undefined);
+    expect(ssrNoPreload?.rawResponse?.status).toBe(200);
+    expect(ssrNoPreload?.rawResponse?.body).toContain("Rin &amp; &lt;Notes&gt;");
+    expect(siteSettingsQueries).toBe(1);
+
+    // SSR with preloadedSite: zero site_settings queries
+    siteSettingsQueries = 0;
+    const ssrPreloaded = await ssr.resolve("/cards/profile.svg", {
+      siteName: "Preloaded Blog",
+      siteDescription: "Cached edge description",
+      i18n: { defaultLocale: "zh-CN" },
+    });
+    expect(ssrPreloaded?.rawResponse?.status).toBe(200);
+    expect(ssrPreloaded?.rawResponse?.body).toContain("Preloaded Blog");
+    expect(ssrPreloaded?.rawResponse?.body).toContain("Cached edge description");
+    expect(siteSettingsQueries).toBe(0);
   });
 
   it("degrades gracefully to 0 without warning when optional plugin tables are absent (zero-table resilience)", async () => {
